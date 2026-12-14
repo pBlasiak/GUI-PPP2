@@ -1,0 +1,153 @@
+#include "GUI-PPP2/Simple_window.h"
+#include "GUI-PPP2/Graph.h"
+
+// 1. KLASA BAZOWA - celowo BRAK slowa kluczowego 'virtual' przy uruchom()!
+class Building : public Graph_lib::Lines {
+private:
+    Graph_lib::Point bottom_left_;
+    int width_;
+    int height_;
+
+public:
+    Building(Graph_lib::Point bl, int w, int h)
+        : bottom_left_{bl}, width_{w}, height_{h}
+    {
+        if (width_ < 20) width_ = 20;
+        if (height_ < 20) height_ = 20;
+
+        using namespace Graph_lib;
+        Point br{bottom_left_.x + width_, bottom_left_.y};
+        Point tr{bottom_left_.x + width_, bottom_left_.y - height_};
+        Point tl{bottom_left_.x, bottom_left_.y - height_};
+
+        add(bottom_left_, br);
+        add(br, tr);
+        add(tr, tl);
+        add(tl, bottom_left_);
+
+        set_color(Color::black);
+        set_style(Line_style{Line_style::solid, 2});
+    }
+
+    Graph_lib::Point get_bottom_left() const { return bottom_left_; }
+    int get_width() const { return width_; }
+    int get_height() const { return height_; }
+
+    Graph_lib::Point get_roof_center() const
+    {
+        return Graph_lib::Point{
+            bottom_left_.x + width_ / 2,
+            bottom_left_.y - height_
+        };
+    }
+
+    void uruchom()
+    {
+        using namespace Graph_lib;
+        int cx = bottom_left_.x + width_ / 2;
+        int cy = bottom_left_.y - height_ / 2;
+
+        // Krzyzyk na srodku sciany + zmiana koloru na niebieski
+        add(Point{cx - 10, cy}, Point{cx + 10, cy});
+        add(Point{cx, cy - 10}, Point{cx, cy + 10});
+        set_color(Color::blue);
+    }
+};
+
+// 2. KLASA POCHODNA: Elektrownia z kominem
+class PowerPlant : public Building {
+private:
+    int chimney_h_;
+
+public:
+    PowerPlant(Graph_lib::Point bl, int w, int h, int chimney_h)
+        : Building{bl, w, h}, chimney_h_{chimney_h}
+    {
+        using namespace Graph_lib;
+        Point bl_pt = get_bottom_left();
+        int roof_y = bl_pt.y - get_height();
+        int x1 = bl_pt.x + 15;
+        int x2 = x1 + 14;
+
+        add(Point{x1, roof_y}, Point{x1, roof_y - chimney_h_});
+        add(Point{x2, roof_y}, Point{x2, roof_y - chimney_h_});
+        add(Point{x1, roof_y - chimney_h_}, Point{x2, roof_y - chimney_h_});
+
+        set_color(Color::dark_red);
+    }
+
+    void uruchom()
+    {
+        using namespace Graph_lib;
+        Point bl_pt = get_bottom_left();
+        int top_y = bl_pt.y - get_height() - chimney_h_;
+        int cx = bl_pt.x + 22;
+
+        // Dwie smugi dymu nad kominem + zmiana koloru na czerwony
+        add(Point{cx, top_y - 5}, Point{cx + 15, top_y - 25});
+        add(Point{cx + 8, top_y - 5}, Point{cx + 23, top_y - 25});
+        set_color(Color::red);
+    }
+};
+
+// 3. KLASA POCHODNA: Stacja wiatrowa
+class WindStation : public Building {
+private:
+    int mast_h_;
+
+public:
+    WindStation(Graph_lib::Point bl, int w, int h, int mast_h)
+        : Building{bl, w, h}, mast_h_{mast_h}
+    {
+        using namespace Graph_lib;
+        Point base = get_roof_center();
+        Point hub{base.x, base.y - mast_h_};
+
+        add(base, hub);
+        add(hub, Point{hub.x, hub.y - 25});
+        add(hub, Point{hub.x - 22, hub.y + 14});
+        add(hub, Point{hub.x + 22, hub.y + 14});
+
+        set_color(Color::dark_green);
+    }
+
+    void uruchom()
+    {
+        using namespace Graph_lib;
+        Point base = get_roof_center();
+        int hub_x = base.x;
+        int hub_y = base.y - mast_h_;
+
+        // Dwie strugi wiatru obok wirnika + zmiana koloru na zielony
+        add(Point{hub_x - 55, hub_y - 10}, Point{hub_x - 30, hub_y - 10});
+        add(Point{hub_x - 60, hub_y + 5},  Point{hub_x - 35, hub_y + 5});
+        set_color(Color::green);
+    }
+};
+
+// Funkcja przyjmujaca referencje do klasy bazowej Building
+void uruchom_jednostke(Building& obiekt)
+{
+    obiekt.uruchom();
+}
+
+int main()
+{
+    using namespace Graph_lib;
+    Simple_window win{Point{100, 100}, 650, 400, "Eksperyment - bez virtual vs virtual"};
+
+    Building b1{Point{60, 350}, 90, 110};
+    PowerPlant plant{Point{210, 350}, 150, 90, 75};
+    WindStation wind_unit{Point{430, 350}, 110, 95, 70};
+
+    // Przed dodaniem 'virtual' wszystkie trzy obiekty dostana niebieski krzyzyk!
+    // uruchom_jednostke(b1);
+    // uruchom_jednostke(plant);
+    // uruchom_jednostke(wind_unit);
+
+    win.attach(b1);
+    win.attach(plant);
+    win.attach(wind_unit);
+
+    win.wait_for_button();
+}
